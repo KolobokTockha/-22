@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🚀 КОСМОЛЁТ: ЛАЗЕРНЫЙ ВЫЗОВ 🚀</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: radial-gradient(circle at 30% 10%, #0a0e1a, #000000);
+      display: flex; justify-content: center; align-items: center;
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+    }
+    .game-container {
+      background: #0b101f; border-radius: 3rem; padding: 1.5rem 2rem 2rem 2rem;
+      box-shadow: 0 30px 50px rgba(0,0,0,0.9), 0 0 0 3px #4e6e9e inset, 0 0 30px #3a5f8f;
+      border: 1px solid #8aadff;
+    }
+    canvas {
+      display: block; margin: 0 auto; border-radius: 28px;
+      box-shadow: 0 0 0 4px #1f2e4a, 0 25px 40px black, 0 0 20px #2f4f7f inset;
+      background: radial-gradient(ellipse at 30% 30%, #152238, #03060c);
+      cursor: none;
+    }
+    .panel {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 20px 8px 0 8px; color: #f5ebd2;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .difficulty-bar { display: flex; gap: 12px; flex-wrap: wrap; }
+    .difficulty-btn, .mode-btn {
+      background: #162035; border: none; border-radius: 40px; padding: 8px 18px;
+      font-weight: bold; font-size: 0.9rem; color: #e0ebff;
+      box-shadow: 0 6px 0 #0a101c; cursor: pointer;
+      border: 1px solid #7a9ad0; text-transform: uppercase;
+    }
+    .difficulty-btn.active, .mode-btn.active {
+      background: #ffd966; color: #0e1a2b;
+      box-shadow: 0 3px 0 #b3891a, 0 0 25px #ffd966;
+      border-color: #fff3c9; transform: translateY(3px);
+    }
+    .restart-btn {
+      background: #2e1e42; border: 1px solid #d1b3ff; border-radius: 40px;
+      padding: 8px 24px; font-weight: bold; font-size: 1rem; color: #f5e6ff;
+      box-shadow: 0 6px 0 #1a1125; cursor: pointer; text-transform: uppercase;
+    }
+    .stats {
+      display: flex; gap: 12px; font-size: 1rem; background: #0a1220e0;
+      padding: 8px 24px; border-radius: 60px; backdrop-filter: blur(8px);
+      border: 1px solid #6b8bc0; align-items: center; flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    .stats span {
+      background: #1e2a3e;
+      padding: 4px 12px;
+      border-radius: 30px;
+    }
+    .bonus-indicator {
+      background: #1e2a3e; padding: 4px 14px; border-radius: 30px;
+      border: 1px solid #9b8fdd; color: #e0d0ff;
+    }
+    .game-over-message, .win-message {
+      font-weight: 900; font-size: 1.2rem; visibility: hidden; margin-left: 15px;
+    }
+    .game-over-message { color: #ff8989; } .win-message { color: #b0ffb0; }
+    .mode-selector { display: flex; gap: 8px; margin-top: 8px; justify-content: center; }
+    .boss-health-bar {
+      background: #2a1a1a; border-radius: 20px; padding: 3px 8px; display: inline-flex;
+      align-items: center; gap: 8px;
+    }
+    .boss-health-fill {
+      width: 150px; height: 12px; background: #4a1a1a; border-radius: 10px; overflow: hidden;
+    }
+    .boss-health-fill span {
+      display: block; height: 100%; width: 100%; background: #ff4444;
+      transition: width 0.2s;
+    }
+    .health-expert {
+      font-size: 0.9rem;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <div class="panel">
+    <div class="difficulty-bar">
+      <button class="difficulty-btn" data-diff="easy">🌱 ЛЕГКО</button>
+      <button class="difficulty-btn active" data-diff="normal">🍂 НОРМАЛ</button>
+      <button class="difficulty-btn" data-diff="hard">🔥 ХАРД</button>
+      <button class="difficulty-btn" data-diff="expert">💀 ЭКСПЕРТ</button>
+    </div>
+    <button class="restart-btn" id="restartButton">⟳ ЗАНОВО</button>
+  </div>
+  <div class="mode-selector">
+    <button class="mode-btn active" data-mode="survival">🛡️ ВЫЖИВАНИЕ</button>
+    <button class="mode-btn" data-mode="endless">♾️ БЕСКОНЕЧНЫЙ</button>
+    <button class="mode-btn" data-mode="hunt">🎯 ОХОТА</button>
+  </div>
+  <div class="stats">
+    <span id="healthDisplay">🚀 🚀 🚀</span>
+    <span>🏆 <span id="scoreDisplay">0</span></span>
+    <span>⚡ КОМБО: <span id="comboDisplay">0</span></span>
+    <span>🔥 MAX: <span id="maxComboDisplay">0</span></span>
+    <span>Уровень: <span id="currentLevelLabel" class="level-indicator">НОРМАЛ</span></span>
+    <span id="attackTypeDisplay">🎯 ФАЗА</span>
+    <span id="timerInfo">⏳ 60с <progress id="timerProgress" value="0" max="3600" style="width:100px"></progress></span>
+    <span>⚠️ <progress id="dangerProgress" value="0" max="300" style="width:70px"></progress></span>
+    <span id="bonusIndicator" class="bonus-indicator">✨ НЕТ БОНУСА</span>
+    <span id="bossHealthDisplay" class="boss-health-bar">💀 БОСС: <div class="boss-health-fill"><span id="bossHealthFill" style="width:100%"></span></div></span>
+    <span id="gameOverDisplay" class="game-over-message">💔 КОНЕЦ</span>
+    <span id="winDisplay" class="win-message">✨ ПОБЕДА! ✨</span>
+  </div>
+  <div style="color:#b5c9f0; text-align:center; margin-top:10px;">
+    ←↑↓→ / WASD • Уклоняйся от лазеров • Собирай улучшения
+  </div>
+</div>
+<script>
+  (function(){
+    "use strict";
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const spaceshipImg = new Image();
+    spaceshipImg.src = 'i.png';
+    
+    // UI элементы
+    const levelLabel = document.getElementById('currentLevelLabel');
+    const attackTypeSpan = document.getElementById('attackTypeDisplay');
+    const timerProgress = document.getElementById('timerProgress');
+    const timerInfoSpan = document.getElementById('timerInfo');
+    const dangerProgress = document.getElementById('dangerProgress');
+    const bonusIndicator = document.getElementById('bonusIndicator');
+    const gameOverMsg = document.getElementById('gameOverDisplay');
+    const winMsg = document.getElementById('winDisplay');
+    const diffButtons = document.querySelectorAll('.difficulty-btn');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+    const restartBtn = document.getElementById('restartButton');
+    const scoreDisplaySpan = document.getElementById('scoreDisplay');
+    const comboDisplaySpan = document.getElementById('comboDisplay');
+    const maxComboDisplaySpan = document.getElementById('maxComboDisplay');
+    const healthDisplaySpan = document.getElementById('healthDisplay');
+    const bossHealthFillSpan = document.getElementById('bossHealthFill');
+
+    // ---------- РЕЖИМ ИГРЫ ----------
+    let gameMode = 'survival';
+    
+    // Для режима ОХОТА: сбор энергосфер и здоровье босса
+    let energyOrbs = [];
+    let bossHealth = 100;
+    let bossMaxHealth = 100;
+    
+    // ---------- АУДИО ----------
+    let audioCtx = null;
+    let soundEnabled = true;
+    function initAudio() { 
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } 
+        catch(e) { soundEnabled = false; }
+      } 
+    }
+    function playSound(freq=440, dur=0.15, vol=0.2, type='sawtooth', delay=0) {
+      if (!soundEnabled) return;
+      if (!audioCtx) initAudio();
+      if (!audioCtx || audioCtx.state === 'closed') return;
+      setTimeout(() => {
+        try {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch(e) {}
+      }, delay);
+    }
+    function playHitSound() { playSound(220,0.25,0.3,'sawtooth'); setTimeout(()=>playSound(165,0.3,0.25,'sawtooth'),50); }
+    function playPowerupSound() { playSound(660,0.1,0.2,'sine'); }
+    function playDodgeSound() { playSound(1046.5,0.08,0.15,'sine'); }
+    function playOrbCollectSound() { playSound(880,0.08,0.2,'sine'); setTimeout(()=>playSound(1100,0.06,0.15,'sine'),20); }
+    function playBossDamageSound() { playSound(440,0.15,0.25,'sawtooth'); }
+    function playBossDeathSound() { playSound(220,0.4,0.3,'sawtooth'); playSound(330,0.3,0.3,'sawtooth'); }
+    
+    // ---------- СИСТЕМЫ СЧЁТА ----------
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let playerHealth = 3;
+    let invincibilityFrames = 0;
+    const INVINCIBILITY_DURATION = 45;
+    
+    // Получение максимального здоровья в зависимости от сложности
+    function getMaxHealthForDifficulty() {
+      // 👍 Эксперт: 5 жизней, все остальные режимы — стандартные 3
+      if (currentDiff === 'expert') return 5;
+      return 3;
+    }
+    
+    // Обновление отображения здоровья (ракеты/скелетоны)
+    function updateHealthDisplay() {
+      let maxHealth = getMaxHealthForDifficulty();
+      let heartsHtml = '';
+      for (let i = 0; i < maxHealth; i++) {
+        heartsHtml += (i < playerHealth) ? '🚀 ' : '💀 ';
+      }
+      healthDisplaySpan.innerHTML = heartsHtml;
+      // Небольшой визуальный акцент для экспертного режима
+      if (currentDiff === 'expert') {
+        healthDisplaySpan.classList.add('health-expert');
+      } else {
+        healthDisplaySpan.classList.remove('health-expert');
+      }
+    }
+    
+    // Установка здоровья при старте или смене сложности
+    function setInitialHealth() {
+      playerHealth = getMaxHealthForDifficulty();
+      updateHealthDisplay();
+    }
+    
+    function addScore(basePoints) {
+      if (!gameActive || gameWin) return;
+      let comboBonus = 1 + Math.min(combo, 20) / 10;
+      let points = Math.floor(basePoints * comboBonus);
+      score += points;
+      scoreDisplaySpan.textContent = score;
+      showFloatingText(`+${points}`, player.x, player.y - 30, '#ffd966');
+    }
+    
+    function addCombo() {
+      combo++;
+      if (combo > maxCombo) {
+        maxCombo = combo;
+        maxComboDisplaySpan.textContent = maxCombo;
+      }
+      comboDisplaySpan.textContent = combo;
+      if (combo % 5 === 0) playSound(880, 0.1, 0.2, 'triangle');
+    }
+    
+    function resetCombo() { combo = 0; comboDisplaySpan.textContent = combo; }
+    
+    function takeDamage() {
+      if (!gameActive || gameWin) return;
+      if (invincibilityFrames > 0 || shieldActive) return;
+      playerHealth--;
+      updateHealthDisplay();
+      playHitSound();
+      screenShake = 12;
+      if (combo > 0) { showFloatingText(`КОМБО СБРОШЕНО! ${combo}`, player.x, player.y - 50, '#ff6666'); resetCombo(); }
+      if (playerHealth <= 0) gameOver();
+      else invincibilityFrames = INVINCIBILITY_DURATION;
+    }
+    
+    let floatingTexts = [];
+    function showFloatingText(text, x, y, color) { floatingTexts.push({ text, x, y, life: 30, color }); }
+    
+    const POWERUP_TYPES = {
+      SPEED:  { name: '⚡ УСКОРЕНИЕ', color: '#3eff9e', duration: 180 },
+      SLOW:   { name: '❄️ ЗАМЕДЛЕНИЕ', color: '#6ec8ff', duration: 240 },
+      SHIELD: { name: '🛡️ ЩИТ', color: '#ffb347', duration: 210 },
+      HEAL:   { name: '💊 ЛЕЧЕНИЕ', color: '#ff6b6b', duration: 0 }
+    };
+    
+    // ---------- СОСТОЯНИЕ ИГРЫ ----------
+    let gameActive = true, gameWin = false;
+    let survivalFrames = 0;
+    const TARGET_FRAMES = 60 * 60;
+    
+    const player = { x: 400, y: 520, radius: 22, baseSpeed: 5.4, speed: 5.4 };
+    const boss = { x: 400, y: 130, radius: 56, pulse: 0 };
+    
+    let particles = [];
+    let projectiles = [];
+    let activeLasers = [];
+    let laserWarnings = [];
+    let screenShake = 0;
+    const DANGER_ZONE_RADIUS = boss.radius + 45;
+    const MAX_DANGER_TIME = 5 * 60;
+    let dangerTimer = 0;
+    
+    let powerups = [];
+    let activeBonus = null;
+    let slowFactor = 1.0;
+    let shieldActive = false;
+    const POWERUP_SPAWN_COOLDOWN = 120;
+    let powerupSpawnTimer = 30;
+    
+    // ---------- СЛОЖНОСТЬ ----------
+    const difficulties = {
+      easy: { name: 'ЛЕГКО', projSpeed: 2.4, projRadius: 7, ringCount: 10, ringSpeed: 2.5, laserBeams: 3, bossColor: '#7a5fa0',
+        phases: [{ type: 'TARGETED', dur: 70 }, { type: 'RING', dur: 60 }, { type: 'WAIT', dur: 40 }], attackCdBase: 32 },
+      normal: { name: 'НОРМАЛ', projSpeed: 3.8, projRadius: 8, ringCount: 14, ringSpeed: 3.5, laserBeams: 4, bossColor: '#a04e7a',
+        phases: [{ type: 'TARGETED', dur: 60 }, { type: 'RING', dur: 50 }, { type: 'LASER', dur: 45 }, { type: 'WAIT', dur: 25 }], attackCdBase: 24 },
+      hard: { name: 'ХАРД', projSpeed: 5.5, projRadius: 9, ringCount: 20, ringSpeed: 4.8, laserBeams: 5, bossColor: '#c94e4e',
+        phases: [{ type: 'TARGETED', dur: 45 }, { type: 'RING', dur: 35 }, { type: 'LASER', dur: 30 }, { type: 'RING', dur: 30 }, { type: 'WAIT', dur: 15 }], attackCdBase: 16 },
+      expert: { name: 'ЭКСПЕРТ', projSpeed: 7.5, projRadius: 10, ringCount: 30, ringSpeed: 6.5, laserBeams: 6, bossColor: '#b02020',
+        phases: [{ type: 'TARGETED', dur: 30 }, { type: 'RING', dur: 25 }, { type: 'LASER', dur: 20 }, { type: 'RING', dur: 20 }, { type: 'TARGETED', dur: 30 }, { type: 'LASER', dur: 20 }, { type: 'WAIT', dur: 10 }], attackCdBase: 10 }
+    };
+    let currentDiff = 'normal';
+    let diff = difficulties.normal;
+    let currentPhaseIdx = 0, phaseTimer = 0, attackCd = 0;
+    
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, KeyW: false, KeyS: false, KeyA: false, KeyD: false };
+    const ATTACK_NAMES = { TARGETED: '🎯 ПРИЦЕЛ', RING: '💫 КОЛЬЦО', LASER: '⚡ ЛУЧИ', WAIT: '⏸️ ПАУЗА' };
+    
+    // ---------- ФУНКЦИИ РЕЖИМА ОХОТА ----------
+    function spawnEnergyOrb() {
+      const angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+      const speed = 3.5;
+      const vx = Math.cos(angle) * speed + (Math.random() - 0.5) * 1.5;
+      const vy = Math.sin(angle) * speed + (Math.random() - 0.5) * 1.5;
+      energyOrbs.push({
+        x: boss.x, y: boss.y, radius: 12,
+        vx: vx, vy: vy,
+        value: 5,
+        color: '#ffaa44'
+      });
+    }
+    
+    function updateHuntMode() {
+      if (gameMode !== 'hunt') return;
+      
+      let spawnChance = 0.02 + (1 - bossHealth / bossMaxHealth) * 0.03;
+      if (Math.random() < spawnChance && energyOrbs.length < 12) {
+        spawnEnergyOrb();
+      }
+      
+      for (let i = 0; i < energyOrbs.length; i++) {
+        let orb = energyOrbs[i];
+        orb.x += orb.vx;
+        orb.y += orb.vy;
+        
+        if (Math.hypot(player.x - orb.x, player.y - orb.y) < player.radius + orb.radius) {
+          bossHealth = Math.max(0, bossHealth - orb.value);
+          updateBossHealthBar();
+          addScore(25);
+          addCombo();
+          playOrbCollectSound();
+          showFloatingText(`💀 -${orb.value}`, orb.x, orb.y - 15, '#ff8888');
+          energyOrbs.splice(i,1);
+          i--;
+          
+          if (bossHealth <= 0 && !gameWin && gameActive) {
+            winGame();
+          }
+          continue;
+        }
+        
+        if (orb.x + orb.radius < -50 || orb.x - orb.radius > canvas.width + 50 ||
+            orb.y + orb.radius < -50 || orb.y - orb.radius > canvas.height + 50) {
+          energyOrbs.splice(i,1);
+          i--;
+        }
+      }
+    }
+    
+    function updateBossHealthBar() {
+      let percent = (bossHealth / bossMaxHealth) * 100;
+      bossHealthFillSpan.style.width = percent + '%';
+      if (bossHealthFillSpan.style.width === '0%') {
+        bossHealthFillSpan.style.backgroundColor = '#666';
+      }
+    }
+    
+    // ---------- ОБНОВЛЕНИЕ ИГРЫ ----------
+    let _endlessSpeedFactor = 1;
+    
+    function getProjSpeed() {
+      let base = diff.projSpeed;
+      if (gameMode === 'endless') base *= _endlessSpeedFactor;
+      return base * slowFactor;
+    }
+    function getRingSpeed() {
+      let base = diff.ringSpeed;
+      if (gameMode === 'endless') base *= _endlessSpeedFactor;
+      return base * slowFactor;
+    }
+    
+    // ---------- АТАКИ ----------
+    function targetedAttack() {
+      const dx = player.x - boss.x, dy = player.y - boss.y, dist = Math.hypot(dx, dy);
+      if (dist > 0.1) {
+        const nx = dx/dist, ny = dy/dist;
+        projectiles.push({ x: boss.x, y: boss.y, vx: nx * getProjSpeed(), vy: ny * getProjSpeed(), radius: diff.projRadius });
+        playSound(880, 0.08, 0.2, 'sine');
+      }
+    }
+    
+    function ringAttack() {
+      const cnt = diff.ringCount;
+      const baseAng = performance.now() * 0.004;
+      const spd = getRingSpeed();
+      for (let i=0; i<cnt; i++) {
+        const ang = (i/cnt)*Math.PI*2 + baseAng;
+        projectiles.push({ x: boss.x, y: boss.y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, radius: diff.projRadius*0.9 });
+      }
+      playSound(330, 0.12, 0.25, 'sawtooth');
+    }
+    
+    function laserCollision(laser) {
+      const dx = player.x - boss.x, dy = player.y - boss.y, ang = Math.atan2(dy, dx);
+      let diffAng = ang - laser.angle;
+      while (diffAng > Math.PI) diffAng -= 2*Math.PI; while (diffAng < -Math.PI) diffAng += 2*Math.PI;
+      const dist = Math.hypot(dx, dy);
+      if (dist < laser.length) {
+        const perp = Math.abs(Math.sin(diffAng) * dist);
+        if (perp < laser.width/2 + player.radius - 4) return true;
+      }
+      return false;
+    }
+    
+    function laserAttack() {
+      laserWarnings = [];
+      const cnt = diff.laserBeams;
+      const baseAng = Math.atan2(player.y - boss.y, player.x - boss.x);
+      for (let i=0; i<cnt; i++) {
+        const off = (i - (cnt-1)/2) * (0.9 / Math.max(1, cnt-1));
+        laserWarnings.push({ angle: baseAng + off, timer: 15 });
+      }
+      playSound(660,0.2,0.15,'triangle');
+    }
+    
+    function fireLasers() {
+      activeLasers = [];
+      for (let w of laserWarnings) activeLasers.push({ angle: w.angle, width: 8, length: 280 });
+      laserWarnings = [];
+      playSound(1100,0.1,0.25,'square');
+      let dodged = true;
+      if (!shieldActive && invincibilityFrames === 0) {
+        for (let l of activeLasers) if (laserCollision(l)) { takeDamage(); dodged = false; break; }
+      }
+      if (dodged && gameActive && !shieldActive && invincibilityFrames === 0) {
+        addCombo(); addScore(25); showFloatingText('DODGE!', player.x, player.y-40, '#88ff88'); playDodgeSound();
+      }
+    }
+    
+    function updateUI() {
+      levelLabel.textContent = diff.name;
+      const phase = diff.phases[currentPhaseIdx];
+      attackTypeSpan.textContent = ATTACK_NAMES[phase.type];
+      if (gameMode === 'endless') {
+        timerInfoSpan.innerHTML = `♾️ БЕСКОНЕЧНО`;
+        timerProgress.style.visibility = 'hidden';
+      } else if (gameMode === 'survival') {
+        timerInfoSpan.innerHTML = `💪 ВЫЖИВАНИЕ`;
+        timerProgress.style.visibility = 'hidden';
+      } else {
+        timerInfoSpan.innerHTML = `⏳ ${Math.floor((TARGET_FRAMES - survivalFrames)/60)}с`;
+        timerProgress.style.visibility = 'visible';
+        timerProgress.value = survivalFrames;
+      }
+      dangerProgress.value = dangerTimer;
+      if (activeBonus) bonusIndicator.innerHTML = `${activeBonus.type.name} ${Math.ceil((activeBonus.endFrame - survivalFrames)/60)}с`;
+      else bonusIndicator.innerHTML = '✨ НЕТ БОНУСА';
+      
+      const bossHealthSpan = document.getElementById('bossHealthDisplay');
+      if (gameMode === 'hunt') {
+        bossHealthSpan.style.display = 'inline-flex';
+      } else {
+        bossHealthSpan.style.display = 'none';
+      }
+    }
+    
+    function resetGame() {
+      gameActive = true; gameWin = false;
+      gameOverMsg.style.visibility = 'hidden'; winMsg.style.visibility = 'hidden';
+      survivalFrames = 0; dangerTimer = 0; screenShake = 0;
+      player.x = 400; player.y = 520; player.speed = player.baseSpeed;
+      boss.x = 400; boss.y = 130;
+      projectiles = []; particles = []; activeLasers = []; laserWarnings = []; powerups = [];
+      energyOrbs = [];
+      activeBonus = null; slowFactor = 1.0; shieldActive = false;
+      score = 0; combo = 0; maxCombo = 0;
+      
+      // Устанавливаем здоровье в зависимости от текущей сложности
+      playerHealth = getMaxHealthForDifficulty();
+      updateHealthDisplay();
+      
+      bossHealth = 100; bossMaxHealth = 100;
+      _endlessSpeedFactor = 1;
+      scoreDisplaySpan.textContent = '0'; comboDisplaySpan.textContent = '0'; maxComboDisplaySpan.textContent = '0';
+      updateBossHealthBar();
+      diff = difficulties[currentDiff];
+      currentPhaseIdx = 0; phaseTimer = diff.phases[0].dur; attackCd = 0;
+      powerupSpawnTimer = 30;
+      invincibilityFrames = 0;
+      updateUI();
+    }
+    
+    function gameOver() { if (!gameActive || gameWin) return; gameActive = false; gameOverMsg.style.visibility = 'visible'; playSound(200,0.5,0.3,'sawtooth'); }
+    function winGame() { 
+      if (!gameActive || gameWin) return; 
+      gameActive = false; 
+      gameWin = true; 
+      winMsg.style.visibility = 'visible'; 
+      screenShake = 25; 
+      playBossDeathSound();
+      addScore(1000);
+    }
+    function nextPhase() { currentPhaseIdx = (currentPhaseIdx + 1) % diff.phases.length; phaseTimer = diff.phases[currentPhaseIdx].dur; attackCd = 0; activeLasers = []; laserWarnings = []; }
+    
+    function updatePowerups() {
+      if (powerupSpawnTimer <= 0) { if (powerups.length < 2) spawnPowerup(); powerupSpawnTimer = POWERUP_SPAWN_COOLDOWN; } else powerupSpawnTimer--;
+      for (let i=powerups.length-1; i>=0; i--) {
+        const p = powerups[i];
+        p.life--;
+        if (p.life <= 0) { powerups.splice(i,1); continue; }
+        if (Math.hypot(player.x - p.x, player.y - p.y) < player.radius + p.radius) {
+          playPowerupSound();
+          if (p.typeKey === 'HEAL' && playerHealth < getMaxHealthForDifficulty()) { 
+            playerHealth = Math.min(getMaxHealthForDifficulty(), playerHealth + 1); 
+            updateHealthDisplay(); 
+            showFloatingText('+🚀 ЗДОРОВЬЕ', player.x, player.y-30, '#ff8888'); 
+            addScore(50); 
+            addCombo(); 
+          }
+          else if (p.typeKey !== 'HEAL') {
+            activeBonus = { type: p.type, endFrame: survivalFrames + p.type.duration };
+            if (p.typeKey === 'SPEED') player.speed = 8.0;
+            else if (p.typeKey === 'SLOW') slowFactor = 0.5;
+            else if (p.typeKey === 'SHIELD') shieldActive = true;
+            addScore(100); addCombo(); addCombo();
+          }
+          powerups.splice(i,1);
+        }
+      }
+      if (activeBonus && survivalFrames >= activeBonus.endFrame) {
+        if (activeBonus.type === POWERUP_TYPES.SPEED) player.speed = player.baseSpeed;
+        else if (activeBonus.type === POWERUP_TYPES.SLOW) slowFactor = 1.0;
+        else if (activeBonus.type === POWERUP_TYPES.SHIELD) shieldActive = false;
+        activeBonus = null;
+      }
+    }
+    
+    function spawnPowerup() {
+      const types = ['SPEED', 'SLOW', 'SHIELD', 'HEAL'];
+      const typeKey = types[Math.floor(Math.random() * types.length)];
+      const type = POWERUP_TYPES[typeKey];
+      let x, y, valid = false;
+      for (let attempt=0; attempt<50; attempt++) {
+        x = 30 + Math.random() * (canvas.width - 60);
+        y = 30 + Math.random() * (canvas.height - 60);
+        if (Math.hypot(x - boss.x, y - boss.y) >= boss.radius + 30) { valid = true; break; }
+      }
+      if (!valid) { x = 50; y = 50; }
+      powerups.push({ x, y, typeKey, type, radius: 16, life: 300 });
+    }
+    
+    function update() {
+      if (!gameActive) return;
+      if (invincibilityFrames > 0) invincibilityFrames--;
+      survivalFrames++;
+      
+      if (gameMode !== 'endless' && gameMode !== 'survival' && survivalFrames >= TARGET_FRAMES) { winGame(); return; }
+      if (gameMode === 'endless') {
+        _endlessSpeedFactor = 1 + survivalFrames / (60 * 20);
+        if (survivalFrames % 600 === 0 && survivalFrames > 0) {
+          showFloatingText(`СЛОЖНОСТЬ РАСТЁТ! x${_endlessSpeedFactor.toFixed(1)}`, canvas.width/2, 100, '#ffaa88');
+        }
+      }
+      
+      let mx=0, my=0;
+      if (keys.ArrowUp||keys.KeyW) my-=1; if (keys.ArrowDown||keys.KeyS) my+=1;
+      if (keys.ArrowLeft||keys.KeyA) mx-=1; if (keys.ArrowRight||keys.KeyD) mx+=1;
+      if (mx||my) {
+        const len = Math.hypot(mx, my);
+        mx = mx/len * player.speed; my = my/len * player.speed;
+        player.x = Math.min(canvas.width - player.radius - 2, Math.max(player.radius + 2, player.x + mx));
+        player.y = Math.min(canvas.height - player.radius - 2, Math.max(player.radius + 2, player.y + my));
+      }
+      
+      const distToBoss = Math.hypot(player.x - boss.x, player.y - boss.y);
+      if (distToBoss < DANGER_ZONE_RADIUS + player.radius) {
+        dangerTimer++;
+        if (dangerTimer >= MAX_DANGER_TIME) {
+          const ang = Math.atan2(boss.y - player.y, boss.x - player.x);
+          let nx = player.x + Math.cos(ang)*45, ny = player.y + Math.sin(ang)*45;
+          nx = Math.min(canvas.width - player.radius - 2, Math.max(player.radius + 2, nx));
+          ny = Math.min(canvas.height - player.radius - 2, Math.max(player.radius + 2, ny));
+          player.x = nx; player.y = ny;
+          dangerTimer = 0; screenShake = 8;
+          takeDamage();
+        }
+      } else { if (dangerTimer>0) dangerTimer = Math.max(0, dangerTimer-2); }
+      
+      for (let i=laserWarnings.length-1; i>=0; i--) {
+        laserWarnings[i].timer--;
+        if (laserWarnings[i].timer <= 0) { fireLasers(); break; }
+      }
+      
+      phaseTimer--;
+      if (phaseTimer <= 0) nextPhase();
+      const phase = diff.phases[currentPhaseIdx];
+      if (phase.type !== 'WAIT') {
+        if (attackCd <= 0) {
+          if (phase.type === 'TARGETED') { targetedAttack(); attackCd = diff.attackCdBase; }
+          else if (phase.type === 'RING') { ringAttack(); attackCd = Math.floor(diff.attackCdBase*1.2); }
+          else if (phase.type === 'LASER') { laserAttack(); attackCd = 30; }
+        } else attackCd--;
+      } else { activeLasers = []; laserWarnings = []; }
+      
+      for (let i=projectiles.length-1; i>=0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.x+p.radius<-40 || p.x-p.radius>canvas.width+40 || p.y+p.radius<-40 || p.y-p.radius>canvas.height+40) projectiles.splice(i,1);
+      }
+      for (let p of projectiles) {
+        if (Math.hypot(player.x-p.x, player.y-p.y) < player.radius + p.radius) {
+          takeDamage();
+          for (let j=0; j<8; j++) particles.push({ x: p.x, y: p.y, vx: (Math.random()-0.5)*3, vy: (Math.random()-0.5)*3, life: 0.5, size: 3, color: '#ff8844' });
+          projectiles.splice(projectiles.indexOf(p),1);
+          break;
+        }
+      }
+      
+      if (Math.hypot(player.x-boss.x, player.y-boss.y) < player.radius + boss.radius) {
+        takeDamage();
+        const ang = Math.atan2(player.y - boss.y, player.x - boss.x);
+        player.x = Math.min(canvas.width - player.radius - 2, Math.max(player.radius + 2, player.x + Math.cos(ang)*40));
+        player.y = Math.min(canvas.height - player.radius - 2, Math.max(player.radius + 2, player.y + Math.sin(ang)*40));
+      }
+      
+      updatePowerups();
+      
+      for (let i=particles.length-1; i>=0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life -= 0.02;
+        if (p.life<=0) particles.splice(i,1);
+      }
+      
+      for (let i=floatingTexts.length-1; i>=0; i--) {
+        const t = floatingTexts[i];
+        t.life--; t.y -= 1.5;
+        if (t.life <= 0) floatingTexts.splice(i,1);
+      }
+      
+      if (gameMode === 'hunt') updateHuntMode();
+      
+      updateUI();
+      if (screenShake>0) screenShake *= 0.9;
+    }
+    
+    // ---------- РИСОВАНИЕ ----------
+    function draw() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = '#0c1322'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = 'white';
+      for (let i=0; i<100; i++) { ctx.globalAlpha = 0.5 + Math.sin(Date.now()*0.001 + i)*0.3; ctx.fillRect( (i*131)%canvas.width, (i*253)%canvas.height, 2, 2); }
+      ctx.globalAlpha = 1;
+      
+      ctx.beginPath(); ctx.arc(boss.x, boss.y, DANGER_ZONE_RADIUS, 0, 2*Math.PI);
+      ctx.fillStyle = '#ff000015'; ctx.fill(); ctx.strokeStyle = '#ff6666'; ctx.lineWidth = 4; ctx.shadowColor='#f00'; ctx.shadowBlur=25; ctx.stroke();
+      ctx.shadowBlur=0;
+      
+      boss.pulse = (boss.pulse+0.05)%(Math.PI*2);
+      const r = boss.radius * (1+Math.sin(boss.pulse)*0.05);
+      ctx.beginPath(); ctx.arc(boss.x, boss.y, r, 0, 2*Math.PI);
+      const grad = ctx.createRadialGradient(boss.x-10, boss.y-10, 5, boss.x, boss.y, r+10);
+      grad.addColorStop(0, diff.bossColor); grad.addColorStop(1, '#3a1010');
+      ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = '#fbb'; ctx.lineWidth=5; ctx.stroke();
+      ctx.fillStyle = '#f5f5f5';
+      ctx.beginPath(); ctx.arc(boss.x-20, boss.y-18, 13, 0, 2*Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(boss.x+20, boss.y-18, 13, 0, 2*Math.PI); ctx.fill();
+      ctx.fillStyle = '#b00';
+      ctx.beginPath(); ctx.arc(boss.x-22, boss.y-21, 6, 0, 2*Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(boss.x+18, boss.y-21, 6, 0, 2*Math.PI); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(boss.x-24, boss.y-24, 3.5, 0, 2*Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(boss.x+16, boss.y-24, 3.5, 0, 2*Math.PI); ctx.fill();
+      
+      if (gameMode === 'hunt' && bossHealth > 0) {
+        const barWidth = 120;
+        const barHeight = 12;
+        const barX = boss.x - barWidth/2;
+        const barY = boss.y - boss.radius - 15;
+        ctx.fillStyle = '#4a1a1a';
+        ctx.fillRect(barX, barY, barWidth, barHeight);
+        ctx.fillStyle = '#ff4444';
+        ctx.fillRect(barX, barY, barWidth * (bossHealth / bossMaxHealth), barHeight);
+        ctx.strokeStyle = '#ffaa66';
+        ctx.strokeRect(barX, barY, barWidth, barHeight);
+        ctx.fillStyle = '#ffaa66';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`💀 ${Math.floor(bossHealth)}/${bossMaxHealth}`, boss.x, barY - 5);
+      }
+      
+      for (let w of laserWarnings) {
+        ctx.save(); ctx.translate(boss.x, boss.y); ctx.rotate(w.angle);
+        ctx.globalAlpha = 0.4 + 0.3 * Math.sin(performance.now()*0.02);
+        ctx.strokeStyle = '#ff8888'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(280,0); ctx.stroke();
+        ctx.restore();
+      }
+      for (let l of activeLasers) {
+        ctx.save(); ctx.translate(boss.x, boss.y); ctx.rotate(l.angle);
+        const gradLaser = ctx.createLinearGradient(0,0,l.length,0);
+        gradLaser.addColorStop(0,'#fa0'); gradLaser.addColorStop(1,'#f30');
+        ctx.fillStyle = gradLaser; ctx.fillRect(0, -l.width/2, l.length, l.width);
+        ctx.restore();
+      }
+      
+      for (let p of projectiles) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, 2*Math.PI);
+        const g = ctx.createRadialGradient(p.x-3, p.y-3,2, p.x, p.y, p.radius+3);
+        g.addColorStop(0,'#fb3'); g.addColorStop(1,'#d94f14');
+        ctx.fillStyle = g; ctx.fill();
+      }
+      
+      for (let orb of energyOrbs) {
+        ctx.beginPath(); ctx.arc(orb.x, orb.y, orb.radius, 0, 2*Math.PI);
+        const gradOrb = ctx.createRadialGradient(orb.x-4, orb.y-4, 3, orb.x, orb.y, orb.radius);
+        gradOrb.addColorStop(0, '#ffdd88');
+        gradOrb.addColorStop(1, '#ff8800');
+        ctx.fillStyle = gradOrb; ctx.fill();
+        ctx.fillStyle = '#fff8cc';
+        ctx.font = 'bold 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', orb.x, orb.y+5);
+      }
+      
+      for (let p of powerups) {
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(performance.now()*0.01);
+        ctx.beginPath(); for (let i=0; i<5; i++) { const a = i*4*Math.PI/5 - Math.PI/2; const x = Math.cos(a)*p.radius, y = Math.sin(a)*p.radius; if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        ctx.closePath(); ctx.fillStyle = p.type.color; ctx.fill();
+        ctx.fillStyle = 'white'; ctx.font = 'bold 14px "Segoe UI"'; ctx.textAlign = 'center'; ctx.fillText(p.type.name[0],0,5);
+        ctx.restore();
+      }
+      
+      ctx.save();
+      if (invincibilityFrames > 0 && (Math.floor(Date.now() / 50) % 2 === 0)) ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(player.x - 12, player.y + 15); ctx.lineTo(player.x, player.y + 28); ctx.lineTo(player.x + 12, player.y + 15); ctx.fillStyle = shieldActive ? '#88aaff' : '#ff6600'; ctx.fill();
+      if (spaceshipImg.complete && spaceshipImg.naturalWidth > 0) {
+        const imgSize = player.radius * 2.2;
+        ctx.drawImage(spaceshipImg, player.x - imgSize/2, player.y - imgSize/2, imgSize, imgSize);
+      } else {
+        ctx.beginPath(); ctx.moveTo(player.x, player.y-18); ctx.lineTo(player.x-18, player.y+8); ctx.lineTo(player.x-8, player.y+5); ctx.lineTo(player.x-8, player.y+15); ctx.lineTo(player.x, player.y+10); ctx.lineTo(player.x+8, player.y+15); ctx.lineTo(player.x+8, player.y+5); ctx.lineTo(player.x+18, player.y+8); ctx.closePath(); ctx.fillStyle = shieldActive ? '#88aaff' : '#FFD966'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(player.x-22, player.y+2); ctx.lineTo(player.x-12, player.y+12); ctx.lineTo(player.x-12, player.y+2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(player.x+22, player.y+2); ctx.lineTo(player.x+12, player.y+12); ctx.lineTo(player.x+12, player.y+2); ctx.fill();
+      }
+      ctx.restore();
+      if (shieldActive) { ctx.beginPath(); ctx.arc(player.x, player.y, player.radius+5, 0, 2*Math.PI); ctx.strokeStyle = '#88aaff'; ctx.lineWidth = 3; ctx.stroke(); }
+      for (let p of particles) { ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, p.size*p.life, 0, 2*Math.PI); ctx.fillStyle = p.color; ctx.fill(); }
+      for (let t of floatingTexts) { ctx.globalAlpha = t.life / 30; ctx.font = `bold ${16 + (30-t.life)/3}px "Segoe UI"`; ctx.textAlign = 'center'; ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
+      ctx.globalAlpha = 1;
+      if (!gameActive) {
+        ctx.fillStyle='#000a'; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.font='bold 44px "Segoe UI"'; ctx.textAlign='center';
+        ctx.fillStyle = gameWin ? '#afa' : '#faa';
+        ctx.fillText(gameWin ? '✨ ПОБЕДА! ✨' : '💔 КОРАБЛЬ УНИЧТОЖЕН 💔', canvas.width/2, canvas.height/2);
+        if (!gameWin && playerHealth <= 0) { ctx.font='24px "Segoe UI"'; ctx.fillStyle = '#ffaa66'; ctx.fillText(`ФИНАЛЬНЫЙ СЧЁТ: ${score}`, canvas.width/2, canvas.height/2+60); }
+      }
+    }
+    
+    window.addEventListener('keydown', e => { if (e.code in keys) { keys[e.code] = true; e.preventDefault(); } if (e.key.startsWith('Arrow')) e.preventDefault(); });
+    window.addEventListener('keyup', e => { if (e.code in keys) { keys[e.code] = false; e.preventDefault(); } if (e.key.startsWith('Arrow')) e.preventDefault(); });
+    
+    function setDifficulty(key) { 
+      if (!difficulties[key]) return; 
+      currentDiff = key; 
+      diffButtons.forEach(b => b.classList.toggle('active', b.dataset.diff === key)); 
+      resetGame(); 
+    }
+    function setMode(mode) { gameMode = mode; modeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode)); resetGame(); }
+    
+    diffButtons.forEach(b => b.addEventListener('click', () => setDifficulty(b.dataset.diff)));
+    modeButtons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    restartBtn.addEventListener('click', resetGame);
+    canvas.addEventListener('click', () => { initAudio(); canvas.focus(); });
+    
+    resetGame();
+    function gameLoop() { if (gameActive) update(); ctx.save(); if (screenShake>0) ctx.translate((Math.random()-0.5)*screenShake, (Math.random()-0.5)*screenShake); draw(); ctx.restore(); requestAnimationFrame(gameLoop); }
+    gameLoop();
+  })();
+</script>
+</body>
+</html>

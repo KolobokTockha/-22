@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🚀 КОСМИЧЕСКАЯ АРЕНА | МЕНЮ</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 30% 40%, #03051a, #000000);
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    /* Звёздный фон с мерцанием */
+    .stars {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background-color: white;
+      border-radius: 50%;
+      opacity: 0;
+      animation: twinkle 2s infinite alternate;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.2; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Движущиеся планеты */
+    .planet {
+      position: absolute;
+      border-radius: 50%;
+      box-shadow: 0 0 40px rgba(255, 200, 100, 0.3);
+      pointer-events: none;
+      z-index: 1;
+      filter: blur(1px);
+      transition: all 0.2s ease;
+    }
+
+    .planet::after {
+      content: '';
+      position: absolute;
+      top: -20%;
+      left: -20%;
+      width: 140%;
+      height: 140%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,200,0.2) 0%, rgba(255,255,200,0) 70%);
+      pointer-events: none;
+    }
+
+    /* Центральный контейнер меню */
+    .menu-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      z-index: 20;
+      width: 90%;
+      max-width: 700px;
+      backdrop-filter: blur(12px);
+      background: rgba(5, 10, 25, 0.6);
+      border-radius: 80px;
+      padding: 50px 40px;
+      border: 1px solid rgba(255, 220, 100, 0.6);
+      box-shadow: 0 0 80px rgba(255, 200, 50, 0.3), inset 0 0 20px rgba(255, 200, 100, 0.2);
+      animation: fadeInUp 1s ease-out;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -40%);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+      }
+    }
+
+    h1 {
+      font-size: 4rem;
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffd966, #ffaa33, #ff8833);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 30px rgba(255, 200, 50, 0.5);
+      margin-bottom: 20px;
+      animation: glowPulse 2s infinite;
+    }
+
+    @keyframes glowPulse {
+      0% { text-shadow: 0 0 10px #ffaa33; }
+      100% { text-shadow: 0 0 30px #ffdd88; }
+    }
+
+    .subtitle {
+      color: #bbddff;
+      font-size: 1.3rem;
+      margin-bottom: 40px;
+      letter-spacing: 2px;
+      font-weight: 300;
+      border-top: 1px solid rgba(255, 200, 100, 0.4);
+      border-bottom: 1px solid rgba(255, 200, 100, 0.4);
+      display: inline-block;
+      padding: 8px 24px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Бомбическая кнопка */
+    .start-btn {
+      display: inline-block;
+      background: linear-gradient(45deg, #ff8800, #ffcc33);
+      border: none;
+      padding: 18px 48px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #0a0e1a;
+      border-radius: 60px;
+      cursor: pointer;
+      box-shadow: 0 10px 0 #aa5500, 0 8px 30px rgba(255, 200, 0, 0.6);
+      transition: all 0.1s linear;
+      letter-spacing: 3px;
+      font-family: inherit;
+      margin-top: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .start-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 6px 0 #aa5500;
+    }
+
+    .start-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,200,0.6), transparent);
+      transition: left 0.5s;
+    }
+
+    .start-btn:hover::before {
+      left: 100%;
+    }
+
+    .start-btn:hover {
+      transform: scale(1.02);
+      box-shadow: 0 12px 0 #aa5500, 0 0 40px #ffcc44;
+    }
+
+    /* Доп. космический элемент - астероидный пояс */
+    .asteroid-belt {
+      position: absolute;
+      bottom: 5%;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background: repeating-linear-gradient(90deg, rgba(100,70,40,0.3) 0px, rgba(100,70,40,0.3) 20px, transparent 20px, transparent 40px);
+      pointer-events: none;
+      z-index: 1;
+      animation: slideBelt 20s linear infinite;
+    }
+
+    @keyframes slideBelt {
+      0% { background-position: 0 0; }
+      100% { background-position: 200px 0; }
+    }
+
+    /* Кастомный курсор */
+    .custom-cursor {
+      position: fixed;
+      width: 30px;
+      height: 30px;
+      border: 2px solid #ffcc66;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.05s;
+      background: radial-gradient(circle, rgba(255,200,100,0.3), transparent);
+      backdrop-filter: blur(2px);
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 2.4rem; }
+      .start-btn { font-size: 1.2rem; padding: 12px 32px; }
+      .subtitle { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars" id="stars"></div>
+  <div class="asteroid-belt"></div>
+  <div class="custom-cursor" id="cursor"></div>
+
+  <div class="menu-container">
+    <h1>🚀 ГАЛАКТИЧЕСКАЯ АРЕНА</h1>
+    <div class="subtitle">⚡ ВЫЗОВ ЛАЗЕРНОГО ТИТАНА ⚡</div>
+    <button class="start-btn" id="startGameBtn">НОВАЯ ИГРА</button>
+    <div style="margin-top: 30px; font-size: 0.9rem; color: #88aaff;">←↑↓→ / WASD • Уклоняйся • Побеждай</div>
+  </div>
+
+  <script>
+    // Генерация звезд
+    const starsContainer = document.getElementById('stars');
+    for (let i = 0; i < 250; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      star.style.width = Math.random() * 3 + 1 + 'px';
+      star.style.height = star.style.width;
+      star.style.left = Math.random() * 100 + '%';
+      star.style.top = Math.random() * 100 + '%';
+      star.style.animationDelay = Math.random() * 5 + 's';
+      star.style.animationDuration = Math.random() * 3 + 1 + 's';
+      starsContainer.appendChild(star);
+    }
+
+    // Создание планет (разные размеры, орбитальное движение)
+    const planets = [
+      { size: 70, color: '#c97e5a', glow: '#ffaa66', speed: 0.0008, radiusX: 280, radiusY: 150, centerX: 0.2, centerY: 0.3 },
+      { size: 45, color: '#6b8cff', glow: '#88aaff', speed: 0.0012, radiusX: 350, radiusY: 200, centerX: 0.8, centerY: 0.7 },
+      { size: 90, color: '#b57c48', glow: '#ffaa77', speed: 0.0005, radiusX: 400, radiusY: 250, centerX: 0.5, centerY: 0.8 },
+      { size: 35, color: '#5fad56', glow: '#aaffaa', speed: 0.002, radiusX: 200, radiusY: 180, centerX: 0.9, centerY: 0.2 },
+      { size: 55, color: '#dd88aa', glow: '#ffaacc', speed: 0.001, radiusX: 320, radiusY: 220, centerX: 0.1, centerY: 0.7 },
+      { size: 25, color: '#ffaa55', glow: '#ffcc88', speed: 0.0025, radiusX: 150, radiusY: 100, centerX: 0.7, centerY: 0.1 }
+    ];
+
+    planets.forEach((p, idx) => {
+      const planetDiv = document.createElement('div');
+      planetDiv.className = 'planet';
+      planetDiv.style.width = p.size + 'px';
+      planetDiv.style.height = p.size + 'px';
+      planetDiv.style.background = `radial-gradient(circle at 30% 30%, ${p.color}, ${p.color}99)`;
+      planetDiv.style.boxShadow = `0 0 40px ${p.glow}`;
+      planetDiv.style.position = 'absolute';
+      planetDiv.style.borderRadius = '50%';
+      document.body.appendChild(planetDiv);
+      
+      // Сохраняем данные для анимации
+      planetDiv.dataset.centerX = p.centerX;
+      planetDiv.dataset.centerY = p.centerY;
+      planetDiv.dataset.radiusX = p.radiusX;
+      planetDiv.dataset.radiusY = p.radiusY;
+      planetDiv.dataset.speed = p.speed;
+      planetDiv.dataset.angle = Math.random() * Math.PI * 2;
+      planetDiv.dataset.size = p.size;
+    });
+
+    let time = 0;
+    function animatePlanets() {
+      const planetsElements = document.querySelectorAll('.planet');
+      planetsElements.forEach(planet => {
+        const centerX = parseFloat(planet.dataset.centerX) * window.innerWidth;
+        const centerY = parseFloat(planet.dataset.centerY) * window.innerHeight;
+        const radiusX = parseFloat(planet.dataset.radiusX);
+        const radiusY = parseFloat(planet.dataset.radiusY);
+        const speed = parseFloat(planet.dataset.speed);
+        let angle = parseFloat(planet.dataset.angle);
+        angle += speed;
+        planet.dataset.angle = angle;
+        
+        const x = centerX + Math.cos(angle) * radiusX;
+        const y = centerY + Math.sin(angle) * radiusY;
+        planet.style.left = x - planet.dataset.size/2 + 'px';
+        planet.style.top = y - planet.dataset.size/2 + 'px';
+      });
+      requestAnimationFrame(animatePlanets);
+    }
+    
+    // Запуск анимации после загрузки
+    window.addEventListener('resize', () => {}); // просто пересчет при ресайзе не критичен
+    animatePlanets();
+
+    // Кастомный курсор
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', (e) => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('mouseleave', () => {
+      cursor.style.opacity = '0';
+    });
+    document.addEventListener('mouseenter', () => {
+      cursor.style.opacity = '1';
+    });
+
+    // Кнопка перехода на game.html
+    const startBtn = document.getElementById('startGameBtn');
+    startBtn.addEventListener('click', () => {
+      // Эффект вспышки перед переходом
+      const flash = document.createElement('div');
+      flash.style.position = 'fixed';
+      flash.style.top = 0;
+      flash.style.left = 0;
+      flash.style.width = '100%';
+      flash.style.height = '100%';
+      flash.style.backgroundColor = 'white';
+      flash.style.zIndex = 99999;
+      flash.style.opacity = 0;
+      flash.style.transition = 'opacity 0.3s';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.style.opacity = 1, 10);
+      setTimeout(() => {
+        window.location.href = 'game.html';
+      }, 300);
+    });
+
+    // Также можно добавить звук при наведении (опционально), но без лишнего
+  </script>
+</body>
+</html>
